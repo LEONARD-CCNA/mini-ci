@@ -2,7 +2,7 @@
 
 A small continuous integration runner in Go. Describe a project's checks in a YAML file, and mini-ci runs them in the right order, several at a time, each in its own clean copy of the project. It keeps the logs and shows every run in the browser. This repository's own CI is mini-ci running [its own pipeline](minici.yml).
 
-![A run in the web view: build passed, one test and the lint job failed, and package was skipped](docs/run.png)
+![A run in the web view: the lint job failed, the tests passed, and package was skipped because of lint](docs/run.png)
 
 ## Try it
 
@@ -93,6 +93,10 @@ cmd/minici          the command line
 - **All mistakes at once.** A pipeline with three errors reports all three, and jobs that wait for each other are shown as a loop: `test → build → test`.
 
 ![The list of runs](docs/runs.png)
+
+Open a job to read its log:
+
+![The log of the lint job, naming the line with the bad price](docs/log.png)
 
 ## What it isn't
 
