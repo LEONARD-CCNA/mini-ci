@@ -1,0 +1,36 @@
+name: screenshots
+
+# Run by hand. Runs the example, opens the web view in Chrome and offers the pictures as a download.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: |
+          go build -o minici ./cmd/minici
+          cd examples/shop
+          ../../minici run
+          cp prices.csv good.csv; echo 'bread,sixty' >> prices.csv
+          ../../minici run || true
+          mv good.csv prices.csv
+          ../../minici serve & sleep 1
+          mkdir ../../shots
+          shot() { google-chrome --headless --hide-scrollbars --window-size=1000,$3 --screenshot="../../shots/$1.png" "http://127.0.0.1:8090$2"; }
+          shot runs / 260
+          shot run /runs/2 420
+          shot log /runs/2/002.log 330
+      - uses: actions/upload-artifact@v5
+        with:
+          name: screenshots
+          path: shots

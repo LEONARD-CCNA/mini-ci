@@ -1,0 +1,43 @@
+name: shop
+
+env:
+  CURRENCY: KES
+
+jobs:
+  build:
+    steps:
+      - name: Turn the price list into JSON
+        run: |
+          mkdir -p dist
+          awk -F, 'NR>1 { printf "%s{\"item\":\"%s\",\"price\":%s}", (NR>2 ? "," : "["), $1, $2 } END { print "]" }' prices.csv > dist/prices.json
+    artifacts: [dist]
+
+  lint:
+    steps:
+      - name: Every price is a number
+        run: |
+          awk -F, 'NR>1 && $2 !~ /^[0-9]+$/ { print "line " NR ": " $0; bad=1 } END { exit bad }' prices.csv
+
+  test:
+    needs: [build]
+    matrix:
+      ITEM: [sugar, milk]
+    timeout: 1m
+    steps:
+      - grep -q "\"$ITEM\"" dist/prices.json
+      - echo "$ITEM is in the list, priced in $CURRENCY"
+
+  over-budget:
+    needs: [build]
+    allow_failure: true
+    steps:
+      - name: Look for items at 500 or more
+        run: "! grep -oE '\"price\":[5-9][0-9]{2}' dist/prices.json"
+
+  package:
+    needs: [test, lint, over-budget]
+    steps:
+      - tar czf shop.tar.gz dist
+      - name: List what's inside
+        run: tar tzf shop.tar.gz
+    artifacts: [shop.tar.gz]

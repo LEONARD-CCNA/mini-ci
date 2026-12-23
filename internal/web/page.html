@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{if .Live}}<meta http-equiv="refresh" content="2">{{end}}
+<title>{{.Title}} · mini-ci</title>
+<style>
+:root { --bg:#f6f7f9; --card:#fff; --ink:#1b2330; --soft:#5d6878; --line:#dfe3e9; --passed:#1a7f4b; --failed:#c0342b; --running:#1f66c9; --quiet:#77808d; color-scheme:light dark }
+@media (prefers-color-scheme:dark) { :root { --bg:#12161c; --card:#1b2129; --ink:#e7ebf0; --soft:#9aa5b4; --line:#2d3540; --passed:#4cc287; --failed:#f07a70; --running:#74aaf5; --quiet:#8e99a8 } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
+main { max-width:1000px; margin:0 auto; padding:24px 16px 48px }
+a { color:inherit }
+h1 { font-size:22px; margin:0 0 4px }
+.soft { color:var(--soft) }
+nav { margin-bottom:16px; font-size:14px }
+table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden }
+th,td { text-align:left; padding:10px 14px; border-top:1px solid var(--line) }
+thead th { border-top:0; font-size:13px; font-weight:600; color:var(--soft) }
+.passed { color:var(--passed) } .failed { color:var(--failed) } .running { color:var(--running) } .waiting,.skipped,.canceled { color:var(--quiet) }
+.status { font-weight:600; white-space:nowrap }
+.status::before { content:"●"; margin-right:6px }
+.stages { display:flex; gap:28px; overflow-x:auto; padding:20px 0 }
+.stage { flex:1 0 200px; display:flex; flex-direction:column; gap:10px; justify-content:center }
+.job { display:block; background:var(--card); border:1px solid var(--line); border-left:4px solid currentColor; border-radius:6px; padding:10px 12px; text-decoration:none }
+.job:hover { border-color:currentColor }
+.job b { display:block; color:var(--ink); font-weight:600; overflow-wrap:anywhere }
+.job span { font-size:13px }
+pre { background:#0f1318; color:#dbe2ea; padding:16px; border-radius:8px; overflow-x:auto; font:13px/1.55 ui-monospace,Menlo,Consolas,monospace }
+</style>
+</head>
+<body><main>
+{{if .Job}}
+<nav><a href="/">Runs</a> / <a href="/runs/{{.Run.ID}}">Run {{.Run.ID}}</a></nav>
+<h1>{{.Job.ID}}</h1>
+<p><span class="status {{.Job.Status}}">{{.Job.Status}}</span> <span class="soft">{{with .Job.Reason}}{{.}} · {{end}}{{.Job.Took}}{{if gt .Job.Attempts 1}} · {{.Job.Attempts}} attempts{{end}}</span></p>
+<pre>{{if .Log}}{{.Log}}{{else}}Nothing written yet.{{end}}</pre>
+{{else if .Run}}
+<nav><a href="/">Runs</a></nav>
+<h1>{{.Run.Pipeline}} <span class="soft">run {{.Run.ID}}</span></h1>
+<p><span class="status {{.Run.Status}}">{{.Run.Status}}</span> <span class="soft">{{.Run.Took}} · {{when .Run.Started}}{{with .Run.Branch}} · {{.}}{{end}}{{with .Run.Commit}} at {{.}}{{end}}</span></p>
+<div class="stages">
+{{$id := .Run.ID}}{{range stages .Run}}<div class="stage">{{range .}}
+<a class="job {{.Status}}" href="/runs/{{$id}}/{{.Log}}"><b>{{.ID}}</b><span>{{.Status}}{{if .Reason}}: {{.Reason}}{{else if not .Started.IsZero}} in {{.Took}}{{end}}</span></a>{{end}}
+</div>{{end}}
+</div>
+{{else}}
+<h1>Runs</h1>
+{{if .Runs}}
+<table><thead><tr><th>Run</th><th>Pipeline</th><th>Result</th><th>Jobs passed</th><th>Took</th><th>Started</th></tr></thead><tbody>
+{{range .Runs}}<tr><td><a href="/runs/{{.ID}}">{{.ID}}</a></td><td>{{.Pipeline}}{{with .Branch}} <span class="soft">{{.}}</span>{{end}}</td><td><span class="status {{.Status}}">{{.Status}}</span></td><td>{{done .}} of {{len .Jobs}}</td><td>{{.Took}}</td><td class="soft">{{when .Started}}</td></tr>
+{{end}}</tbody></table>
+{{else}}<p class="soft">Nothing has run yet. Start one with <code>minici run</code>.</p>{{end}}
+{{end}}
+</main></body>
+</html>

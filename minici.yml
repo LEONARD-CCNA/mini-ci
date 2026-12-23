@@ -1,0 +1,26 @@
+# mini-ci checks itself with this file, both in GitHub Actions and with "minici run".
+name: mini-ci
+
+jobs:
+  format:
+    steps:
+      - name: Code is formatted
+        run: test -z "$(gofmt -l .)"
+      - go vet ./...
+
+  test:
+    timeout: 5m
+    steps:
+      - go test -race ./...
+
+  build:
+    needs: [format, test]
+    steps:
+      - go build -o minici ./cmd/minici
+    artifacts: [minici]
+
+  example:
+    needs: [build]
+    steps:
+      - name: Run the example pipeline with the program just built
+        run: cd examples/shop && ../../minici run
