@@ -1,0 +1,12 @@
+name: snap
+on: { push: { branches: [snap] } }
+permissions: { contents: read }
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - run: mkdir -p shots && bash snap.sh
+      - if: always()
+        run: for f in shots/*.png; do echo "@@FILE $(basename $f)"; base64 -w 3000 $f | sed 's/^/@@B /'; echo "@@END"; done
